@@ -31,6 +31,8 @@ Use x86-64 Linux, Python 3.12, uv, and an NVIDIA driver compatible with CUDA 13.
 
 For one shared GPU, set both `APERTUS_GPU_LIMIT_GIB` and `APERTUS_CPU_LIMIT_GIB` before launch. Bounded mode places layers on GPU and CPU, reserves eight GiB from the GPU layer budget and requires an additional eight GiB free on the device at startup. Run with a container memory limit equal to the CPU limit, and monitor process GPU memory. Native CUDA library allocations outside the PyTorch allocator require additional headroom. Leave both values empty for the default unrestricted device map on dedicated GPUs.
 
+A single synthetic image was verified on a B200 in bounded mode. The [run receipt](verification/b200-offload-20261128.json) records the response, cold start, latency, memory peaks and the earlier request timeout.
+
 ## Call the API
 
 Export `APERTUS_API_KEY` and set `APERTUS_BASE_URL` to the service address ending in `/v1`. For a local tunnel to the default port, use `http://127.0.0.1:8070/v1`.

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "purpose": "Single-image smoke test of bounded 70B CPU offload",
+  "model": "swiss-ai/Apertus-v1.5-70B",
+  "revision": "d17c94bd367c1a9757eadcda634e560a5a8a77f6",
+  "gpu": "NVIDIA B200",
+  "gpu_limit_gib": 60,
+  "cpu_cgroup_limit_gib": 105,
+  "resource_units": "MiB are binary; cgroup RAM includes page cache. Process GPU memory was sampled every two seconds.",
+  "input": {
+    "source": "generated locally",
+    "format": "PNG",
+    "mode": "RGB",
+    "size": [
+      64,
+      64
+    ],
+    "every_pixel": [
+      255,
+      0,
+      0
+    ],
+    "question": "What single color fills this image? Just the color in English."
+  },
+  "runs": [
+    {
+      "start_utc": "2026-11-28T12:00:05.531335+00:00",
+      "end_utc": "2026-11-28T12:03:34.559071+00:00",
+      "status": "incomplete",
+      "startup_seconds": 75.44,
+      "peak_cpu_mib": 107520,
+      "peak_gpu_mib": 51528,
+      "unauthenticated_status": 401,
+      "calls": [],
+      "max_new_tokens": 8,
+      "client_timeout_seconds": 125,
+      "error": "timed out"
+    },
+    {
+      "start_utc": "2026-11-28T12:09:51.561093+00:00",
+      "end_utc": "2026-11-28T12:13:26.327525+00:00",
+      "status": "verified",
+      "startup_seconds": 75.54,
+      "peak_cpu_mib": 107520,
+      "peak_gpu_mib": 52862,
+      "unauthenticated_status": 401,
+      "calls": [
+        {
+          "input": "image",
+          "model": "swiss-ai/Apertus-v1.5-70B",
+          "text": "Red",
+          "latency_seconds": 132.477
+        }
+      ],
+      "max_new_tokens": 1,
+      "client_timeout_seconds": 240
+    }
+  ],
+  "optional_container_removed": true,
+  "gpu_count": 1,
+  "serving_commit": "7d4dd4b6e6503a7be5f1c1bf7d8a4a1d5d9ee3d7"
+}
