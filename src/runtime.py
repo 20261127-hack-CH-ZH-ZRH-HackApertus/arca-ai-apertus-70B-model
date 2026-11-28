@@ -10,7 +10,21 @@ class NativeApertus:
         if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
             raise RuntimeError("A CUDA GPU supporting BF16 is required.")
         options = {"local_files_only": True, "trust_remote_code": False}
-        self.processor = AutoProcessor.from_pretrained(config.checkpoint, **options)
+        if config.gpu_limit_gib is not None:
+            # Keep driver context and CUDA library allocations outside the caching allocator budget.
+            gib = 1024 ** 3
+            gpu_limit = config.gpu_limit_gib * gib
+            device_count = torch.cuda.device_count()
+            if device_count != 1:
+                raise RuntimeError("Bounded CPU offload requires exactly one visible GPU.")
+            free, total = torch.cuda.mem_get_info(0)
+            if free < gpu_limit + 8 * gib or gpu_limit >= total:
+                raise RuntimeError("Insufficient free GPU memory for the configured limit and reserve.")
+            torch.cuda.set_per_process_memory_fraction((gpu_limit - 3 * gib) / total, 0)
+            # Keep extra space for activations and the largest offloaded layer at generation time.
+            options["max_memory"] = {0: gpu_limit - 8 * gib, "cpu": (config.cpu_limit_gib - 4) * gib}
+        self.processor = AutoProcessor.from_pretrained(
+            config.checkpoint, local_files_only=True, trust_remote_code=False)
         self.model, info = Apertus1p5ForConditionalGeneration.from_pretrained(
             config.checkpoint, **options, use_safetensors=True, dtype=torch.bfloat16,
             device_map=config.device, output_loading_info=True)
@@ -19,6 +33,12 @@ class NativeApertus:
                 raise ValueError(f"Incompatible native weights ({key}).")
         if self.processor.tokenizer.image_token_id != self.model.config.image_token_id:
             raise ValueError("Image token mismatch between model and processor.")
+        self.input_device = self.model.device
+        if config.gpu_limit_gib is not None:
+            locations = tuple(self.model.hf_device_map.values())
+            if "disk" in locations or not any(str(location) in {"0", "cuda:0", "cuda"} for location in locations):
+                raise RuntimeError("Checkpoint does not fit within the requested GPU and CPU placement budgets.")
+            self.input_device = torch.device("cuda", 0)
         self.model.eval().requires_grad_(False)
 
     def prepare(self, chat):
@@ -28,7 +48,7 @@ class NativeApertus:
             processor_kwargs={"images_kwargs": {"size": {"min_pixels": 16384, "max_pixels": 262144}}})
         if inputs["input_ids"].shape[-1] + chat.max_tokens > 8192:
             raise ValueError("The message and requested completion exceed the server context budget.")
-        return inputs.to(self.model.device)
+        return inputs.to(self.input_device)
 
     def generate(self, chat, inputs):
         import torch

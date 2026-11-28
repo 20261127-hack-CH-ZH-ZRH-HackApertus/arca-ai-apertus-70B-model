@@ -10,6 +10,8 @@ services:
       APERTUS_API_KEY: ${APERTUS_API_KEY:?Set a random private key in .env}
       APERTUS_CHECKPOINT: /model
       APERTUS_HOST: 0.0.0.0
+      APERTUS_GPU_LIMIT_GIB: "${APERTUS_GPU_LIMIT_GIB:-}"
+      APERTUS_CPU_LIMIT_GIB: "${APERTUS_CPU_LIMIT_GIB:-}"
       APERTUS_PORT: "${APERTUS_PORT:-8070}"
       APERTUS_DEVICE: "${APERTUS_DEVICE:-auto}"
     ports:

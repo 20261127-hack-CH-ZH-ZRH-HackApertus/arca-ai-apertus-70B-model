@@ -29,6 +29,8 @@ Use x86-64 Linux, Python 3.12, uv, and an NVIDIA driver compatible with CUDA 13.
 
    For the container, grant read and directory traversal access to UID 10001 on the mounted weights. The published host port defaults to `8070`. Waiting for `GET /health` to return HTTP 200 also waits for the native model to finish loading.
 
+For one shared GPU, set both `APERTUS_GPU_LIMIT_GIB` and `APERTUS_CPU_LIMIT_GIB` before launch. Bounded mode places layers on GPU and CPU, reserves eight GiB from the GPU layer budget and requires an additional eight GiB free on the device at startup. Run with a container memory limit equal to the CPU limit, and monitor process GPU memory. Native CUDA library allocations outside the PyTorch allocator require additional headroom. Leave both values empty for the default unrestricted device map on dedicated GPUs.
+
 ## Call the API
 
 Export `APERTUS_API_KEY` and set `APERTUS_BASE_URL` to the service address ending in `/v1`. For a local tunnel to the default port, use `http://127.0.0.1:8070/v1`.

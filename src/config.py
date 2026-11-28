@@ -17,6 +17,9 @@ class Config:
     port: int
     device: str
 
+    gpu_limit_gib: int | None = None
+    cpu_limit_gib: int | None = None
+
     @classmethod
     def from_env(cls):
         key = os.environ.get("APERTUS_API_KEY", "")
@@ -31,5 +34,12 @@ class Config:
             header = f"blob {len(content)}\0".encode("ascii")
             if hashlib.sha1(header + content, usedforsecurity=False).hexdigest() != expected:
                 raise ValueError(f"{name} differs from Swiss AI's native checkpoint {MODEL_ID}@{REVISION}.")
+        device = os.environ.get("APERTUS_DEVICE", "auto")
+        gpu = os.environ.get("APERTUS_GPU_LIMIT_GIB", "")
+        cpu = os.environ.get("APERTUS_CPU_LIMIT_GIB", "")
+        if gpu or cpu:
+            if device != "auto" or not gpu.isdecimal() or not cpu.isdecimal() or int(gpu) < 12 or int(cpu) < 8:
+                raise ValueError("For CPU offload set both GiB limits (GPU >=12, CPU >=8) and APERTUS_DEVICE=auto.")
         return cls(key, path, os.environ.get("APERTUS_HOST", "127.0.0.1"),
-                   int(os.environ.get("APERTUS_PORT", "8070")), os.environ.get("APERTUS_DEVICE", "auto"))
+                   int(os.environ.get("APERTUS_PORT", "8070")), device,
+                   int(gpu) if gpu else None, int(cpu) if cpu else None)

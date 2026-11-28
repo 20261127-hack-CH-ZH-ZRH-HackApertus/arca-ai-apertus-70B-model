@@ -90,6 +90,28 @@ class ChatTest(unittest.TestCase):
             asyncio.run(response({"type": "http", "asgi": {"spec_version": "2.4"}}, receive, disconnected_send))
         self.assertTrue(cleaned.is_set())
 
+    def test_config_requires_both_memory_caps_with_auto_dispatch(self):
+        import os
+        from unittest.mock import patch
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import hashlib
+        with TemporaryDirectory(dir=Path.cwd()) as folder:
+            root = Path(folder)
+            for name in ("config.json", "model.safetensors.index.json"):
+                (root / name).write_bytes(b"{}")
+            blob = hashlib.sha1(b"blob 2\0{}", usedforsecurity=False).hexdigest()
+            env = {"APERTUS_API_KEY": TEST_KEY, "APERTUS_CHECKPOINT": folder,
+                   "APERTUS_GPU_LIMIT_GIB": "60", "APERTUS_CPU_LIMIT_GIB": "105"}
+            with patch("src.config.CONFIG_BLOB", blob), patch("src.config.WEIGHT_INDEX_BLOB", blob):
+                with patch.dict(os.environ, env, clear=True):
+                    config = Config.from_env()
+                    self.assertEqual((config.gpu_limit_gib, config.cpu_limit_gib), (60, 105))
+                for invalid in ({"APERTUS_CPU_LIMIT_GIB": ""}, {"APERTUS_GPU_LIMIT_GIB": "-8"},
+                                {"APERTUS_DEVICE": "cuda:0"}, {"APERTUS_GPU_LIMIT_GIB": "0"}):
+                    with patch.dict(os.environ, {**env, **invalid}, clear=True), self.assertRaises(ValueError):
+                        Config.from_env()
+
     def test_concurrent_request_can_retry(self):
         import threading
         started, finish = Event(), Event()
